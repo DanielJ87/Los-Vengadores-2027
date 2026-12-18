@@ -1,13 +1,30 @@
 # LOS VENGADORES 2027
 
-Prototipo de juego 3D de combate creado con **Godot 4.3+**.
+Prototipo de juego 3D de combate creado con **Godot 4.3+**, acompañado de una demo web 3D.
 
-## Abrir el proyecto
+## Demo web en Render (Docker)
+
+El repositorio incluye un `Dockerfile` para publicar la demo web `index.html` con Nginx.
+
+Configuración del servicio en Render:
+- **Service type:** Web Service
+- **Runtime:** Docker
+- **Branch:** `main`
+- **Dockerfile Path:** `./Dockerfile`
+- **Docker Context Directory:** `.`
+- **Build Command / Start Command:** dejar vacíos (los define Docker).
+- El contenedor escucha en el puerto `PORT` de Render (por defecto 10000).
+
+No hace falta crear una carpeta `web/`: el archivo `index.html` está en la raíz y el Dockerfile lo copia directamente.
+
+## Abrir el proyecto Godot
 
 1. Instala Godot 4.3 o una versión 4.x compatible.
 2. Descarga este repositorio o clónalo.
 3. En Godot, selecciona **Importar** y abre la carpeta del proyecto.
 4. Selecciona `project.godot` y ejecuta con F6/F5.
+
+La escena principal utiliza el script `res://game.gd`.
 
 ## Controles
 
@@ -25,8 +42,8 @@ Iron Man, Capitán América, Thor y Hulk (representados actualmente con modelos 
 
 En Godot, instala las plantillas de exportación y configura Android SDK/JDK desde **Editor > Editor Settings > Export**. Después crea un preset Android desde **Proyecto > Exportar**.
 
-## Importante sobre Render
+## Estado del proyecto
 
-Este repositorio es un proyecto de videojuego Godot, no una aplicación web Node/Docker. Render Web Service no ejecuta directamente el juego ni genera el APK. Para crear el APK se debe exportar desde Godot con el preset Android.
+La demo web es un prototipo jugable independiente del proyecto Godot. El APK todavía no está exportado. Faltan pruebas dentro de Godot, modelos 3D definitivos, animaciones, sonidos, mejoras de combate y pruebas en dispositivos Android antes de considerarlo una versión final.
 
-Este prototipo todavía necesita pruebas en Godot y mejoras de jugabilidad, modelos, animaciones, enemigos y sonido antes de considerarse una versión final.
+Render publica la demo web; no compila ni genera el APK de Godot.
