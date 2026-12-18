@@ -6,6 +6,8 @@ const HEROES = [
     {"name":"THOR", "color":Color(0.48,0.55,0.68), "power":"TRUENO"},
     {"name":"HULK", "color":Color(0.12,0.62,0.18), "power":"GOLPE TITÁN"}
 ]
+const BASE_HERO_MODEL_PATH := "res://assets/characters/hero_base.glb"
+
 var hero_index := 0
 var player
 var enemies := []
@@ -153,8 +155,6 @@ func _make_fighter(color: Color, is_enemy := false):
     collision.position.y = 1.0
     root.add_child(collision)
     return root
-
-const BASE_HERO_MODEL_PATH := "res://assets/characters/hero_base.glb"
 
 func _attach_base_glb(root: CharacterBody3D, tint: Color) -> bool:
     if not ResourceLoader.exists(BASE_HERO_MODEL_PATH):
