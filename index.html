@@ -148,32 +148,36 @@ function makeFighter(color,accent,isEnemy=false){
    add(new THREE.BoxGeometry(.82,.12,.16),glow(0xb33c43),0,1.42,.3);
  }
  const arms=[],legs=[];
+ const addPart=(parent,geo,material,x,y,z,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m};
  for(const side of [-1,1]){
-   const shoulder=add(new THREE.SphereGeometry(isEnemy?.25:.29,14,12),main,side*.57,1.53,0,1.15,1,1);
-   const upper=add(new THREE.CapsuleGeometry(isEnemy?.15:.17,.42,5,10),main,side*.66,1.22,0);
-   const elbow=add(new THREE.SphereGeometry(.16,12,10),joint,side*.68,.91,0);
-   const fore=add(new THREE.CapsuleGeometry(.145,.4,5,10),main,side*.69,.69,.02);
-   const hand=add(new THREE.SphereGeometry(.17,12,10),dark,side*.69,.43,.06,1,1.1,1);
-   arms.push({upper,fore,hand,side});
+   // Cada brazo gira desde el hombro, no desde el centro del personaje.
+   const pivot=new THREE.Group();pivot.position.set(side*.57,1.53,0);root.add(pivot);
+   addPart(pivot,new THREE.SphereGeometry(isEnemy?.25:.29,14,12),main,0,0,0,1.15,1,1);
+   const upper=addPart(pivot,new THREE.CapsuleGeometry(isEnemy?.15:.17,.42,5,10),main,side*.08,-.31,0);
+   addPart(pivot,new THREE.SphereGeometry(.16,12,10),joint,side*.1,-.61,0);
+   const fore=addPart(pivot,new THREE.CapsuleGeometry(.145,.4,5,10),main,side*.12,-.84,.04);
+   const hand=addPart(pivot,new THREE.SphereGeometry(.17,12,10),dark,side*.12,-1.08,.1,1,1.1,1);
+   arms.push({pivot,upper,fore,hand,side});
    add(new THREE.SphereGeometry(.22,14,12),main,side*.25,.57,0,1,1.1,1);
-   const thigh=add(new THREE.CapsuleGeometry(.2,.48,5,10),main,side*.25,.32,0);
-   const knee=add(new THREE.SphereGeometry(.17,12,10),joint,side*.25,.08,.02);
-   const boot=add(new THREE.BoxGeometry(.36,.25,.52),dark,side*.25,-.08,.12);
-   legs.push({thigh,knee,boot,side});
+   const legPivot=new THREE.Group();legPivot.position.set(side*.25,.57,0);root.add(legPivot);
+   addPart(legPivot,new THREE.CapsuleGeometry(.2,.48,5,10),main,0,-.25,0);
+   const knee=addPart(legPivot,new THREE.SphereGeometry(.17,12,10),joint,0,-.49,.02);
+   const boot=addPart(legPivot,new THREE.BoxGeometry(.36,.25,.52),dark,0,-.65,.12);
+   legs.push({pivot:legPivot,knee,boot,side});
  }
  // Detalles metálicos y emblema luminoso.
  for(let i=0;i<4;i++)add(new THREE.BoxGeometry(.08,.08,.045),gold,-.24+i*.16,1.55,.44);
  const aura=add(new THREE.TorusGeometry(.58,.035,8,32),glow(isEnemy?0xff443b:0x43bfff),0,.035,0);aura.rotation.x=Math.PI/2;
- root.userData.body=torso;root.userData.arms=arms;root.userData.legs=legs;root.userData.phase=Math.random()*6;
+ root.userData.body=torso;root.userData.arms=arms;root.userData.legs=legs;root.userData.phase=Math.random()*6;root.userData.attackAnim=0;root.userData.hitReact=0;
  return root;
 }
 function makePlayer(){if(player)scene.remove(player);const d=heroDefs[heroIndex];player=makeFighter(d.color,d.accent);player.position.set(0,0,2);scene.add(player);document.querySelector('#heroName').textContent=d.name}
 function spawnWave(){const count=Math.min(3+wave,8);for(let i=0;i<count;i++){const a=(i/count)*Math.PI*2;const e=makeFighter(0x752d3d,0xff614f,true);e.position.set(Math.cos(a)*THREE.MathUtils.randFloat(7,10),0,Math.sin(a)*THREE.MathUtils.randFloat(7,10)-1);e.userData.hp=55+wave*8;scene.add(e);enemies.push(e)}document.querySelector('#message').textContent='OLEADA '+wave+' · ¡ATACAN!';document.querySelector('#enemyCount').textContent=enemies.length+' ENEMIGOS'}
 function updateHud(){document.querySelector('#health').style.width=Math.max(0,health)+'%';document.querySelector('#score').textContent=score+' PTS';document.querySelector('#enemyCount').textContent=enemies.length+' ENEMIGOS'}
 function burst(pos,color=0x56dfff){const m=new THREE.Mesh(new THREE.SphereGeometry(.25,10,8),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.8}));m.position.copy(pos);scene.add(m);let t=0;function grow(){t+=.06;m.scale.setScalar(1+t*5);m.material.opacity=.8-t;if(t<.8)requestAnimationFrame(grow);else{scene.remove(m);m.geometry.dispose();m.material.dispose()}}grow()}
-function hit(power=false){if(!gameStarted)return;const range=power?6:2.5;let hits=0;for(const e of [...enemies]){const dist=e.position.distanceTo(player.position);if(dist<range){hits++;e.userData.hp-=power?75:28;const dir=e.position.clone().sub(player.position).normalize();e.position.addScaledVector(dir,power?2.1:.7);burst(e.position.clone().add(new THREE.Vector3(0,1,0)),power?0x7deaff:0xffc45b);if(e.userData.hp<=0){scene.remove(e);enemies.splice(enemies.indexOf(e),1);score+=100}}}if(hits===0)document.querySelector('#message').textContent=power?'¡PODER ACTIVADO!':'¡GOLPE AL AIRE!';else document.querySelector('#message').textContent=power?'¡PODER ESPECIAL!':'¡IMPACTO!';updateHud()}
-function doAttack(){if(attackTimer<=0){attackTimer=.42;hit(false)}}
-function doPower(){if(powerTimer<=0){powerTimer=3.5;hit(true)}}
+function hit(power=false){if(!gameStarted)return;const range=power?6:2.5;let hits=0;for(const e of [...enemies]){const dist=e.position.distanceTo(player.position);if(dist<range){hits++;e.userData.hp-=power?75:28;const dir=e.position.clone().sub(player.position).normalize();e.position.addScaledVector(dir,power?2.1:.7);e.userData.hitReact=.28;e.userData.hitDirection=dir.clone();burst(e.position.clone().add(new THREE.Vector3(0,1,0)),power?0x7deaff:0xffc45b);if(e.userData.hp<=0){scene.remove(e);enemies.splice(enemies.indexOf(e),1);score+=100}}}if(hits===0)document.querySelector('#message').textContent=power?'¡PODER ACTIVADO!':'¡GOLPE AL AIRE!';else document.querySelector('#message').textContent=power?'¡PODER ESPECIAL!':'¡IMPACTO!';updateHud()}
+function doAttack(){if(attackTimer<=0){attackTimer=.52;if(player){player.userData.attackAnim=.48;player.userData.attackSide=(player.userData.attackSide||1)*-1}hit(false)}}
+function doPower(){if(powerTimer<=0){powerTimer=3.5;if(player){player.userData.attackAnim=.72;player.userData.powerAnim=true}hit(true)}}
 function changeHero(){heroIndex=(heroIndex+1)%heroDefs.length;const pos=player.position.clone();makePlayer();player.position.copy(pos);document.querySelector('#message').textContent='¡'+heroDefs[heroIndex].name+' AL COMBATE!'}
 document.querySelector('#attack').addEventListener('pointerdown',e=>{e.preventDefault();doAttack()});
 document.querySelector('#power').addEventListener('pointerdown',e=>{e.preventDefault();doPower()});
@@ -189,9 +193,10 @@ const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta()||.016,.05);if(gameStarted&&player){attackTimer=Math.max(0,attackTimer-dt);powerTimer=Math.max(0,powerTimer-dt);
  let x=moveX+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),z=moveZ+(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);const len=Math.hypot(x,z);if(len>1){x/=len;z/=len}
- const moving=len>.08;const stride=moving?Math.sin(performance.now()*.012)*.42:0;if(moving){player.position.x+=x*5.2*dt;player.position.z+=z*5.2*dt;player.rotation.y=Math.atan2(x,z);player.userData.body.position.y=1.18+Math.abs(stride)*.08;player.userData.legs.forEach((l,i)=>{l.thigh.rotation.x=(i===0?stride:-stride);l.boot.rotation.x=(i===0?stride:-stride)*.55});player.userData.arms.forEach((a,i)=>{a.upper.rotation.x=(i===0?-stride:stride)*.7;a.fore.rotation.x=-.12})}else{player.userData.body.position.y=1.18;player.userData.legs.forEach(l=>{l.thigh.rotation.x=0;l.boot.rotation.x=0});player.userData.arms.forEach(a=>{a.upper.rotation.x=0;a.fore.rotation.x=0})}
+ const moving=len>.08;const walkPhase=performance.now()*.010;const stride=moving?Math.sin(walkPhase)*.62:0;if(moving){player.position.x+=x*5.2*dt;player.position.z+=z*5.2*dt;player.rotation.y=Math.atan2(x,z);player.userData.body.position.y=1.18+Math.abs(Math.sin(walkPhase*2))*.075;player.userData.body.rotation.z=Math.sin(walkPhase)*.035;player.userData.legs.forEach((l,i)=>{const swing=i===0?stride:-stride;l.pivot.rotation.x=swing;l.boot.rotation.x=Math.max(0,-swing)*.65});player.userData.arms.forEach((a,i)=>{a.pivot.rotation.x=(i===0?-stride:stride)*.52;a.pivot.rotation.z=a.side*.035})}else{player.userData.body.position.y=1.18;player.userData.body.rotation.z=0;player.userData.legs.forEach(l=>{l.pivot.rotation.x=0;l.boot.rotation.x=0});player.userData.arms.forEach(a=>{a.pivot.rotation.x=0;a.pivot.rotation.z=0})}
+ const punchLeft=player.userData.attackAnim>0;player.userData.attackAnim=Math.max(0,player.userData.attackAnim-dt);const punchProgress=punchLeft?1-player.userData.attackAnim/(player.userData.powerAnim?.72:.48):0;player.userData.arms.forEach(a=>{const chosen=player.userData.powerAnim||a.side===player.userData.attackSide;const pulse=punchLeft&&chosen?Math.sin(Math.min(1,punchProgress*2)*Math.PI/2):0;a.pivot.rotation.x+=punchLeft&&chosen?-.95*pulse:0;a.pivot.rotation.z+=punchLeft&&chosen?-a.side*.12*pulse:0});if(player.userData.attackAnim<=0)player.userData.powerAnim=false;
  player.position.x=THREE.MathUtils.clamp(player.position.x,-12,12);player.position.z=THREE.MathUtils.clamp(player.position.z,-12,12);
- for(const e of enemies){const dir=player.position.clone().sub(e.position);dir.y=0;const dist=dir.length();if(dist>1.45){dir.normalize();e.position.addScaledVector(dir,dt*(1.15+wave*.08));e.rotation.y=Math.atan2(dir.x,dir.z);e.userData.body.position.y=1.18+Math.abs(Math.sin(performance.now()*.009+e.userData.phase))*.06;e.userData.legs.forEach((l,i)=>l.thigh.rotation.x=Math.sin(performance.now()*.009+e.userData.phase)*(i===0?1:-1)*.3)}else{e.userData.attack=(e.userData.attack||0)-dt;if(e.userData.attack<=0){e.userData.attack=1.1;health=Math.max(0,health-5);burst(player.position.clone().add(new THREE.Vector3(0,1,0)),0xff453c);if(health<=0){document.querySelector('#message').textContent='¡TE DERROTARON! TOCÁ JUGAR PARA REINICIAR';gameStarted=false;document.querySelector('#start').style.display='flex';document.querySelector('#play').textContent='VOLVER A JUGAR';health=100;score=0;wave=1;enemies.forEach(v=>scene.remove(v));enemies=[]}updateHud()}}}
+ for(const e of enemies){const dir=player.position.clone().sub(e.position);dir.y=0;const dist=dir.length();if(dist>1.45){dir.normalize();e.position.addScaledVector(dir,dt*(1.15+wave*.08));e.rotation.y=Math.atan2(dir.x,dir.z);const enemyStride=Math.sin(performance.now()*.010+e.userData.phase)*.42;e.userData.body.position.y=1.18+Math.abs(Math.sin(performance.now()*.020+e.userData.phase))*.065;e.userData.legs.forEach((l,i)=>l.pivot.rotation.x=enemyStride*(i===0?1:-1));e.userData.arms.forEach((a,i)=>a.pivot.rotation.x=(i===0?-enemyStride:enemyStride)*.45);if(e.userData.hitReact>0){e.userData.hitReact=Math.max(0,e.userData.hitReact-dt);e.rotation.x=-.24;e.userData.arms.forEach(a=>{a.pivot.rotation.x=-.8;a.pivot.rotation.z=a.side*.18})}else{e.rotation.x=0}}else{e.userData.attack=(e.userData.attack||0)-dt;if(e.userData.attack<=0){e.userData.attack=1.1;health=Math.max(0,health-5);burst(player.position.clone().add(new THREE.Vector3(0,1,0)),0xff453c);if(health<=0){document.querySelector('#message').textContent='¡TE DERROTARON! TOCÁ JUGAR PARA REINICIAR';gameStarted=false;document.querySelector('#start').style.display='flex';document.querySelector('#play').textContent='VOLVER A JUGAR';health=100;score=0;wave=1;enemies.forEach(v=>scene.remove(v));enemies=[]}updateHud()}}}
  if(enemies.length===0){wave++;spawnWave()}updateHud();
  const target=player.position.clone().add(new THREE.Vector3(0,6.8,9.5));camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(player.position.x,1,player.position.z)
  }
