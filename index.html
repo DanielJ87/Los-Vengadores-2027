@@ -116,7 +116,7 @@ function makeFighter(color,accent,isEnemy=false){
      add(new THREE.SphereGeometry(.323,20,16),main,0,2.1,0,1,1.05,1);
      add(new THREE.BoxGeometry(.25,.14,.045),gold,0,2.29,.24);
      add(new THREE.BoxGeometry(.4,.13,.06),armor(0x101d37),0,2.02,.28);
-     add(new THREE.StarGeometry?new THREE.StarGeometry(5,.16,.07):new THREE.OctahedronGeometry(.12),gold,0,1.35,.46);
+     add(new THREE.OctahedronGeometry(.13),gold,0,1.35,.46);
      for(let i=0;i<3;i++)add(new THREE.BoxGeometry(.42,.07,.035),armor(i%2?0xe9edf2:0xb72d38),0,.91+i*.13,.43);
      // Escudo circular sobre el antebrazo izquierdo.
      const shield=add(new THREE.CylinderGeometry(.39,.39,.09,32),armor(0xc9d5e5,.82,.22),-.82,1.12,.28);
