@@ -95,6 +95,17 @@ func _build_world():
     floor.position.y = -0.12
     floor.material_override = _mat(Color(0.10,0.14,0.19), 0.85)
     add_child(floor)
+
+    # Colisión física del suelo: evita que el jugador y los enemigos caigan
+    # indefinidamente a través de la arena.
+    var floor_body = StaticBody3D.new()
+    floor_body.position = Vector3(0, -0.22, 0)
+    var floor_collision = CollisionShape3D.new()
+    var floor_shape = BoxShape3D.new()
+    floor_shape.size = Vector3(36, 0.2, 36)
+    floor_collision.shape = floor_shape
+    floor_body.add_child(floor_collision)
+    add_child(floor_body)
     for i in range(12):
         var pillar = MeshInstance3D.new()
         var box = BoxMesh.new()
