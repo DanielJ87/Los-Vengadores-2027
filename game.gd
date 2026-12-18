@@ -166,6 +166,20 @@ func _attach_base_glb(root: CharacterBody3D, tint: Color) -> bool:
     var visual := packed.instantiate()
     visual.name = "ImportedHeroVisual"
     root.add_child(visual)
+
+    # Ajusta automáticamente el modelo importado a una altura de 1,9 m
+    # y apoya los pies en el suelo, aunque el origen del GLB esté desplazado.
+    var measured: Array = _measure_model_bounds(visual, Transform3D.IDENTITY, AABB(), false)
+    if bool(measured[1]):
+        var bounds: AABB = measured[0]
+        var model_height := maxf(bounds.size.y, 0.01)
+        var model_scale := 1.9 / model_height
+        visual.scale = Vector3.ONE * model_scale
+        var center := bounds.get_center()
+        visual.position = Vector3(-center.x * model_scale, -bounds.position.y * model_scale, -center.z * model_scale)
+    else:
+        push_warning("El GLB no contiene mallas visibles: " + BASE_HERO_MODEL_PATH)
+
     _tint_imported_meshes(visual, tint)
     var collision := CollisionShape3D.new()
     var shape := CapsuleShape3D.new()
@@ -175,6 +189,34 @@ func _attach_base_glb(root: CharacterBody3D, tint: Color) -> bool:
     collision.position.y = 1.0
     root.add_child(collision)
     return true
+
+func _measure_model_bounds(node: Node, parent_transform: Transform3D, bounds: AABB, found: bool) -> Array:
+    var current_transform := parent_transform
+    if node is Node3D:
+        current_transform = parent_transform * (node as Node3D).transform
+    if node is MeshInstance3D:
+        var mesh_instance := node as MeshInstance3D
+        if mesh_instance.mesh != null:
+            var local_bounds: AABB = mesh_instance.get_aabb()
+            for x in [0, 1]:
+                for y in [0, 1]:
+                    for z in [0, 1]:
+                        var corner := local_bounds.position + Vector3(
+                            local_bounds.size.x * x,
+                            local_bounds.size.y * y,
+                            local_bounds.size.z * z
+                        )
+                        var point: Vector3 = current_transform * corner
+                        if not found:
+                            bounds = AABB(point, Vector3.ZERO)
+                            found = true
+                        else:
+                            bounds = bounds.expand(point)
+    for child in node.get_children():
+        var result: Array = _measure_model_bounds(child, current_transform, bounds, found)
+        bounds = result[0]
+        found = result[1]
+    return [bounds, found]
 
 func _tint_imported_meshes(node: Node, tint: Color) -> void:
     if node is MeshInstance3D:
