@@ -1,26 +1,30 @@
 # Modelos 3D de personajes
 
-## Modelo humano base
+## Recurso que ya está en el repositorio
 
-Coloca aquí el archivo GLB humano inspeccionado y nómbralo exactamente:
+El archivo actualmente presente en esta carpeta es:
 
-`hero_base.glb`
+`man_base_character(2).glb`
 
-Ruta esperada por el juego:
+El juego lo conserva como respaldo visual temporal. Según la documentación del recurso, es una malla estática: no contiene esqueleto ni animaciones. Por eso no puede ofrecer por sí solo ciclos reales de caminar, correr o combate.
 
-`res://assets/characters/hero_base.glb`
+## Modelos individuales previstos
 
-Si el archivo está presente, Godot lo carga como modelo visual del héroe seleccionado. El cargador de `game.gd` mide las mallas, ajusta la altura visual a aproximadamente 1,9 metros y centra el modelo para apoyar los pies en el suelo. También conserva la cápsula de colisión del jugador. Si el archivo no está, el juego usa automáticamente el personaje provisional para que el proyecto siga funcionando.
+El cargador de `game.gd` ya contempla estas rutas independientes:
 
-**Importante:** el archivo GLB binario todavía debe estar incorporado en esta carpeta del repositorio. La documentación y el cargador por sí solos no incluyen el modelo.
+- `iron_man.glb`
+- `captain_america.glb`
+- `thor.glb`
+- `hulk.glb`
 
-## Estado y limitaciones
+Cuando cada archivo esté presente, el juego priorizará el modelo correspondiente al héroe seleccionado. Si todavía falta, utilizará el GLB humano base como respaldo temporal; eso no significa que el héroe esté terminado.
 
-El GLB humano base inspeccionado es una malla estática, sin esqueleto ni animaciones. Esta integración permite mostrar el cuerpo humano, pero no caminar, correr ni ejecutar movimientos de combate animados.
+## Requisitos para dar por terminado cada héroe
 
-Todavía hacen falta:
-- Un modelo riggeado con esqueleto y animaciones compatibles con Godot.
-- Armaduras, vestuario y accesorios propios para Iron Man, Capitán América, Thor y Hulk.
-- Pruebas dentro de Godot para confirmar escala, orientación, materiales y rendimiento en Android.
+- Modelo 3D con diseño y vestuario propios, no solo un cambio de color.
+- Esqueleto compatible y animaciones de reposo, caminar, correr, ataque y reacción.
+- Materiales y texturas correctamente importados.
+- Pruebas de escala, orientación, rendimiento y controles en Godot para PC y Android.
+- Licencia comprobada para el uso previsto y créditos del autor cuando correspondan.
 
-El tinte de color actual solo distingue provisionalmente a los héroes; no sustituye sus diseños definitivos. Antes de distribuir el juego, verifica que cada recurso tenga licencia que permita su uso y redistribución en un videojuego.
+**Estado actual:** el modelo base está incorporado. Los cuatro modelos individuales riggeados y sus animaciones todavía están pendientes. No se considera terminado el apartado de personajes hasta integrarlos y probarlos.
