@@ -117,6 +117,10 @@ func _mat(color: Color, roughness := 0.55):
 
 func _make_fighter(color: Color, is_enemy := false):
     var root = CharacterBody3D.new()
+    # Si el modelo humano GLB está instalado, se usa para el héroe.
+    # Los enemigos conservan su modelo provisional hasta tener sus propios recursos.
+    if not is_enemy and _attach_base_glb(root, color):
+        return root
     var body = MeshInstance3D.new()
     var capsule = CapsuleMesh.new()
     capsule.radius = 0.48 if not is_enemy else 0.42
@@ -149,6 +153,41 @@ func _make_fighter(color: Color, is_enemy := false):
     collision.position.y = 1.0
     root.add_child(collision)
     return root
+
+const BASE_HERO_MODEL_PATH := "res://assets/characters/hero_base.glb"
+
+func _attach_base_glb(root: CharacterBody3D, tint: Color) -> bool:
+    if not ResourceLoader.exists(BASE_HERO_MODEL_PATH):
+        return false
+    var packed := load(BASE_HERO_MODEL_PATH) as PackedScene
+    if packed == null:
+        push_warning("No se pudo cargar el modelo GLB: " + BASE_HERO_MODEL_PATH)
+        return false
+    var visual := packed.instantiate()
+    visual.name = "ImportedHeroVisual"
+    root.add_child(visual)
+    _tint_imported_meshes(visual, tint)
+    var collision := CollisionShape3D.new()
+    var shape := CapsuleShape3D.new()
+    shape.radius = 0.48
+    shape.height = 2.0
+    collision.shape = shape
+    collision.position.y = 1.0
+    root.add_child(collision)
+    return true
+
+func _tint_imported_meshes(node: Node, tint: Color) -> void:
+    if node is MeshInstance3D:
+        var mesh_instance := node as MeshInstance3D
+        if mesh_instance.mesh != null:
+            for surface in range(mesh_instance.mesh.get_surface_count()):
+                var source_material := mesh_instance.get_active_material(surface)
+                if source_material is StandardMaterial3D:
+                    var material := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+                    material.albedo_color = material.albedo_color.lerp(tint, 0.18)
+                    mesh_instance.set_surface_override_material(surface, material)
+    for child in node.get_children():
+        _tint_imported_meshes(child, tint)
 
 func _create_player():
     player = _make_fighter(HEROES[hero_index].color)
