@@ -163,7 +163,10 @@ func _attach_base_glb(root: CharacterBody3D, tint: Color) -> bool:
     if packed == null:
         push_warning("No se pudo cargar el modelo GLB: " + BASE_HERO_MODEL_PATH)
         return false
-    var visual := packed.instantiate()
+    var visual := packed.instantiate() as Node3D
+    if visual == null:
+        push_warning("La escena GLB no tiene un nodo 3D como raíz: " + BASE_HERO_MODEL_PATH)
+        return false
     visual.name = "ImportedHeroVisual"
     root.add_child(visual)
 
