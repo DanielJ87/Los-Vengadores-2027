@@ -7,6 +7,14 @@ const HEROES = [
     {"name":"HULK", "color":Color(0.12,0.62,0.18), "power":"GOLPE TITÁN"}
 ]
 const BASE_HERO_MODEL_PATH := "res://assets/characters/man_base_character(2).glb"
+# Rutas individuales: cada héroe podrá tener su propio GLB riggeado y texturizado.
+# Mientras falte un modelo definitivo, se conserva el cuerpo base existente.
+const HERO_MODEL_PATHS := [
+    "res://assets/characters/iron_man.glb",
+    "res://assets/characters/captain_america.glb",
+    "res://assets/characters/thor.glb",
+    "res://assets/characters/hulk.glb"
+]
 
 var hero_index := 0
 var player
@@ -117,11 +125,11 @@ func _mat(color: Color, roughness := 0.55):
     m.roughness = roughness
     return m
 
-func _make_fighter(color: Color, is_enemy := false):
+func _make_fighter(color: Color, is_enemy := false, model_path: String = ""):
     var root = CharacterBody3D.new()
     # Si el modelo humano GLB está instalado, se usa para el héroe.
     # Los enemigos conservan su modelo provisional hasta tener sus propios recursos.
-    if not is_enemy and _attach_base_glb(root, color):
+    if not is_enemy and _attach_base_glb(root, color, model_path):
         return root
     var body = MeshInstance3D.new()
     var capsule = CapsuleMesh.new()
@@ -156,16 +164,19 @@ func _make_fighter(color: Color, is_enemy := false):
     root.add_child(collision)
     return root
 
-func _attach_base_glb(root: CharacterBody3D, tint: Color) -> bool:
-    if not ResourceLoader.exists(BASE_HERO_MODEL_PATH):
+func _attach_base_glb(root: CharacterBody3D, tint: Color, model_path: String = "") -> bool:
+    # Prioriza el modelo propio del héroe. El GLB humano base queda como respaldo
+    # temporal hasta incorporar los cuatro modelos definitivos.
+    var selected_path := model_path if not model_path.is_empty() and ResourceLoader.exists(model_path) else BASE_HERO_MODEL_PATH
+    if not ResourceLoader.exists(selected_path):
         return false
-    var packed := load(BASE_HERO_MODEL_PATH) as PackedScene
+    var packed := load(selected_path) as PackedScene
     if packed == null:
-        push_warning("No se pudo cargar el modelo GLB: " + BASE_HERO_MODEL_PATH)
+        push_warning("No se pudo cargar el modelo GLB: " + selected_path)
         return false
     var visual := packed.instantiate() as Node3D
     if visual == null:
-        push_warning("La escena GLB no tiene un nodo 3D como raíz: " + BASE_HERO_MODEL_PATH)
+        push_warning("La escena GLB no tiene un nodo 3D como raíz: " + selected_path)
         return false
     visual.name = "ImportedHeroVisual"
     root.add_child(visual)
@@ -181,7 +192,7 @@ func _attach_base_glb(root: CharacterBody3D, tint: Color) -> bool:
         var center := bounds.get_center()
         visual.position = Vector3(-center.x * model_scale, -bounds.position.y * model_scale, -center.z * model_scale)
     else:
-        push_warning("El GLB no contiene mallas visibles: " + BASE_HERO_MODEL_PATH)
+        push_warning("El GLB no contiene mallas visibles: " + selected_path)
 
     _tint_imported_meshes(visual, tint)
     var collision := CollisionShape3D.new()
@@ -235,7 +246,7 @@ func _tint_imported_meshes(node: Node, tint: Color) -> void:
         _tint_imported_meshes(child, tint)
 
 func _create_player():
-    player = _make_fighter(HEROES[hero_index].color)
+    player = _make_fighter(HEROES[hero_index].color, false, HERO_MODEL_PATHS[hero_index])
     player.position = Vector3(0,0,0)
     add_child(player)
 
@@ -367,7 +378,7 @@ func _next_hero():
     if is_instance_valid(player):
         var old_position = player.position
         player.queue_free()
-        player = _make_fighter(HEROES[hero_index].color)
+        player = _make_fighter(HEROES[hero_index].color, false, HERO_MODEL_PATHS[hero_index])
         player.position = old_position
         add_child(player)
     _update_hud()
