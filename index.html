@@ -71,27 +71,101 @@ const mount=document.querySelector('#game');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x071426);scene.fog=new THREE.Fog(0x071426,18,42);
 const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,100);camera.position.set(0,8,12);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;mount.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0x9ccfff,0x18202d,2.0));
-const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-7,13,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
-const floor=new THREE.Mesh(new THREE.CylinderGeometry(16,16,.5,64),new THREE.MeshStandardMaterial({color:0x202c3b,metalness:.45,roughness:.65}));floor.position.y=-.28;floor.receiveShadow=true;scene.add(floor);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.outputColorSpace=THREE.SRGBColorSpace;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xb9d8ff,0x171b27,1.65));
+const sun=new THREE.DirectionalLight(0xffe6c2,3.0);sun.position.set(-8,16,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;sun.shadow.bias=-0.00025;scene.add(sun);
+const rimLight=new THREE.DirectionalLight(0x398dff,1.8);rimLight.position.set(8,7,-10);scene.add(rimLight);
+const arenaGlow=new THREE.PointLight(0x168cff,28,30,2);arenaGlow.position.set(0,5,0);scene.add(arenaGlow);
+const floor=new THREE.Mesh(new THREE.CylinderGeometry(16,16,.5,96),new THREE.MeshStandardMaterial({color:0x343b46,metalness:.62,roughness:.38}));floor.position.y=-.28;floor.receiveShadow=true;scene.add(floor);
+const floorInset=new THREE.Mesh(new THREE.CylinderGeometry(12.8,12.8,.025,96),new THREE.MeshStandardMaterial({color:0x182638,metalness:.72,roughness:.3}));floorInset.position.y=-.012;floorInset.receiveShadow=true;scene.add(floorInset);
 const grid=new THREE.GridHelper(32,32,0x2d9bd0,0x294158);grid.position.y=-.015;scene.add(grid);
 const ring=new THREE.Mesh(new THREE.TorusGeometry(13,.13,8,100),new THREE.MeshStandardMaterial({color:0x1da9e8,emissive:0x07517a,emissiveIntensity:1.4}));ring.rotation.x=Math.PI/2;ring.position.y=.02;scene.add(ring);
 for(let i=0;i<12;i++){const a=i/12*Math.PI*2;const p=new THREE.Mesh(new THREE.CylinderGeometry(.42,.55,THREE.MathUtils.randFloat(2,4.5),8),new THREE.MeshStandardMaterial({color:0x354a62,metalness:.5,roughness:.5}));p.position.set(Math.cos(a)*14,1.8,Math.sin(a)*14);p.castShadow=true;scene.add(p)}
+// Skyline, ruinas y focos para dar profundidad cinematográfica a la arena.
+for(let i=0;i<22;i++){const a=i/22*Math.PI*2,r=THREE.MathUtils.randFloat(20,29),h=THREE.MathUtils.randFloat(7,19);const b=new THREE.Mesh(new THREE.BoxGeometry(THREE.MathUtils.randFloat(2,4),h,THREE.MathUtils.randFloat(2,4)),new THREE.MeshStandardMaterial({color:[0x172638,0x26384b,0x303744][i%3],metalness:.35,roughness:.78}));b.position.set(Math.cos(a)*r,h/2-1,Math.sin(a)*r);b.rotation.y=THREE.MathUtils.randFloat(-.3,.3);b.castShadow=true;scene.add(b);for(let w=0;w<3;w++){const win=new THREE.Mesh(new THREE.BoxGeometry(.12,.22,.025),new THREE.MeshBasicMaterial({color:w%2?0x397bb0:0xffbd68}));win.position.set(b.position.x+(w-1)*.48,THREE.MathUtils.randFloat(1,h-1),b.position.z+1.02);scene.add(win)}}
+for(let i=0;i<34;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(THREE.MathUtils.randFloat(.12,.42),0),new THREE.MeshStandardMaterial({color:0x4a515b,roughness:.95}));const a=Math.random()*Math.PI*2,r=THREE.MathUtils.randFloat(10,15);rock.position.set(Math.cos(a)*r,.05,Math.sin(a)*r);rock.rotation.set(Math.random(),Math.random(),Math.random());rock.scale.y=.45;rock.castShadow=true;scene.add(rock)}
+for(let i=0;i<4;i++){const beam=new THREE.SpotLight(0x5caeff,85,32,Math.PI/7,.65,1.4);const a=i*Math.PI/2;beam.position.set(Math.cos(a)*13,9,Math.sin(a)*13);beam.target.position.set(0,0,0);scene.add(beam,beam.target)}
 const mat=(color,metalness=.2,roughness=.45)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
 const heroDefs=[{name:'IRON MAN',color:0xc52b25,accent:0xffc34d},{name:'CAPITÁN AMÉRICA',color:0x174caa,accent:0xd9eaff},{name:'THOR',color:0x65768d,accent:0x69caff},{name:'HULK',color:0x258b3d,accent:0x8be66d}];
 let heroIndex=0,player=null,enemies=[],score=0,health=100,wave=1,attackTimer=0,powerTimer=0,gameStarted=false,moveX=0,moveZ=0,lastTime=0;
 const clock=new THREE.Clock();
 function makeFighter(color,accent,isEnemy=false){
  const root=new THREE.Group();root.userData={hp:isEnemy?65:100,isEnemy};
- const body=new THREE.Mesh(new THREE.CapsuleGeometry(isEnemy?.42:.48,1.0,5,10),mat(color,.45,.32));body.position.y=1.05;body.castShadow=true;root.add(body);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),mat(isEnemy?0x9d6658:0xe1b99b,.1,.6));head.position.y=2.0;head.castShadow=true;root.add(head);
- const chest=new THREE.Mesh(new THREE.BoxGeometry(.64,.55,.18),mat(accent,.55,.28));chest.position.set(0,1.25,.39);root.add(chest);
- const shoulderMat=mat(color,.4,.35);
- for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.55,4,8),shoulderMat);arm.position.set(side*.61,1.22,0);arm.rotation.z=side*-.12;root.add(arm);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.62,4,8),mat(color,.25,.5));leg.position.set(side*.23,.38,0);root.add(leg)}
- const eyeMat=mat(0x8deaff,.2,.2);for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),eyeMat);eye.position.set(side*.12,2.05,.29);root.add(eye)}
- const halo=new THREE.Mesh(new THREE.TorusGeometry(.57,.045,6,24),mat(isEnemy?0xff392f:0x27cfff,.3,.25));halo.rotation.x=Math.PI/2;halo.position.y=.04;root.add(halo);
- root.userData.body=body;return root;
+ const armor=(c,metal=.55,rough=.3)=>new THREE.MeshStandardMaterial({color:c,metalness:metal,roughness:rough});
+ const glow=(c)=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.7,metalness:.25,roughness:.22});
+ const add=(geo,material,x,y,z,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;root.add(m);return m};
+ const main=armor(color,.72,.27),dark=armor(0x202936,.72,.35),gold=armor(accent,.78,.22),skin=armor(isEnemy?0x4c5c6b:0xd5a47f,.08,.72);
+ const joint=armor(isEnemy?0x303d4b:0x343b49,.65,.42);
+ // Silueta anatómica y armadura por placas superpuestas.
+ const torso=add(new THREE.CapsuleGeometry(isEnemy?.43:.47, .83,6,12),main,0,1.18,0,1,1,0.78);
+ add(new THREE.BoxGeometry(.66,.34,.43),dark,0,.72,0,1,1,1);
+ add(new THREE.BoxGeometry(.76,.64,.18),gold,0,1.3,.34,1,1,1);
+ for(let i=0;i<3;i++)add(new THREE.BoxGeometry(.43,.075,.08),dark,0,1.02+i*.16,.445);
+ const head=add(new THREE.SphereGeometry(.31,20,16),isEnemy?dark:skin,0,2.08,.015,1,.98,.92);
+ // Cuello, mandíbula y rasgos de la cara/visor.
+ add(new THREE.CylinderGeometry(.16,.18,.18,12),joint,0,1.84,0);
+ if(!isEnemy){
+   if(heroIndex===0){
+     add(new THREE.SphereGeometry(.325,20,16),main,0,2.1,0,1,1.08,1);
+     add(new THREE.BoxGeometry(.39,.34,.08),gold,0,2.08,.275,1,1,1);
+     add(new THREE.BoxGeometry(.25,.075,.035),glow(0x63eaff),0,2.13,.326);
+     add(new THREE.ConeGeometry(.1,.24,8),dark,-.23,1.12,-.27,.75,1,1);
+     add(new THREE.ConeGeometry(.1,.24,8),dark,.23,1.12,-.27,.75,1,1);
+     add(new THREE.CircleGeometry(.11,16),glow(0x45dcff),0,1.3,.445);
+   }else if(heroIndex===1){
+     add(new THREE.SphereGeometry(.323,20,16),main,0,2.1,0,1,1.05,1);
+     add(new THREE.BoxGeometry(.25,.14,.045),gold,0,2.29,.24);
+     add(new THREE.BoxGeometry(.4,.13,.06),armor(0x101d37),0,2.02,.28);
+     add(new THREE.StarGeometry?new THREE.StarGeometry(5,.16,.07):new THREE.OctahedronGeometry(.12),gold,0,1.35,.46);
+     for(let i=0;i<3;i++)add(new THREE.BoxGeometry(.42,.07,.035),armor(i%2?0xe9edf2:0xb72d38),0,.91+i*.13,.43);
+     // Escudo circular sobre el antebrazo izquierdo.
+     const shield=add(new THREE.CylinderGeometry(.39,.39,.09,32),armor(0xc9d5e5,.82,.22),-.82,1.12,.28);
+     shield.rotation.x=Math.PI/2;
+     add(new THREE.CylinderGeometry(.29,.29,.095,32),armor(0xb52e38,.72,.25),-.82,1.12,.34).rotation.x=Math.PI/2;
+     add(new THREE.CylinderGeometry(.17,.17,.1,32),armor(0x1d4d9c,.72,.22),-.82,1.12,.4).rotation.x=Math.PI/2;
+   }else if(heroIndex===2){
+     add(new THREE.SphereGeometry(.325,20,16),main,0,2.1,0,1,1.05,1);
+     add(new THREE.ConeGeometry(.12,.42,8),gold,-.29,2.25,0,1,1,1).rotation.z=-.55;
+     add(new THREE.ConeGeometry(.12,.42,8),gold,.29,2.25,0,1,1,1).rotation.z=.55;
+     const cape=add(new THREE.BoxGeometry(.92,1.35,.09),armor(0x7d1e2b,.28,.62),0,1.18,-.34,1,.9,.45);cape.rotation.x=-.12;
+     add(new THREE.BoxGeometry(.3,.23,.3),gold,.78,.92,.16);
+     add(new THREE.CylinderGeometry(.11,.13,.56,10),dark,.78,.55,.16,1,1,1);
+     add(new THREE.BoxGeometry(.35,.25,.28),gold,.78,.18,.16);
+     add(new THREE.BoxGeometry(.5,.12,.12),gold,.78,.87,.16);
+   }else{
+     add(new THREE.SphereGeometry(.34,20,16),skin,0,2.1,0,1.05,1.08,1);
+     add(new THREE.BoxGeometry(.88,.4,.55),armor(0x382a43,.12,.85),0,.72,0);
+     add(new THREE.SphereGeometry(.29,16,12),skin,-.55,1.35,0,1.2,1.25,1);
+     add(new THREE.SphereGeometry(.29,16,12),skin,.55,1.35,0,1.2,1.25,1);
+     add(new THREE.BoxGeometry(.16,.08,.035),glow(0xc5ff75),-.12,2.12,.3);
+     add(new THREE.BoxGeometry(.16,.08,.035),glow(0xc5ff75),.12,2.12,.3);
+   }
+ }else{
+   add(new THREE.BoxGeometry(.48,.16,.07),glow(0xff342a),0,2.12,.27);
+   add(new THREE.ConeGeometry(.17,.42,6),dark,-.48,1.42,0);
+   add(new THREE.ConeGeometry(.17,.42,6),dark,.48,1.42,0);
+   add(new THREE.BoxGeometry(.76,.22,.5),dark,0,1.38,0);
+   add(new THREE.BoxGeometry(.82,.12,.16),glow(0xb33c43),0,1.42,.3);
+ }
+ const arms=[],legs=[];
+ for(const side of [-1,1]){
+   const shoulder=add(new THREE.SphereGeometry(isEnemy?.25:.29,14,12),main,side*.57,1.53,0,1.15,1,1);
+   const upper=add(new THREE.CapsuleGeometry(isEnemy?.15:.17,.42,5,10),main,side*.66,1.22,0);
+   const elbow=add(new THREE.SphereGeometry(.16,12,10),joint,side*.68,.91,0);
+   const fore=add(new THREE.CapsuleGeometry(.145,.4,5,10),main,side*.69,.69,.02);
+   const hand=add(new THREE.SphereGeometry(.17,12,10),dark,side*.69,.43,.06,1,1.1,1);
+   arms.push({upper,fore,hand,side});
+   add(new THREE.SphereGeometry(.22,14,12),main,side*.25,.57,0,1,1.1,1);
+   const thigh=add(new THREE.CapsuleGeometry(.2,.48,5,10),main,side*.25,.32,0);
+   const knee=add(new THREE.SphereGeometry(.17,12,10),joint,side*.25,.08,.02);
+   const boot=add(new THREE.BoxGeometry(.36,.25,.52),dark,side*.25,-.08,.12);
+   legs.push({thigh,knee,boot,side});
+ }
+ // Detalles metálicos y emblema luminoso.
+ for(let i=0;i<4;i++)add(new THREE.BoxGeometry(.08,.08,.045),gold,-.24+i*.16,1.55,.44);
+ const aura=add(new THREE.TorusGeometry(.58,.035,8,32),glow(isEnemy?0xff443b:0x43bfff),0,.035,0);aura.rotation.x=Math.PI/2;
+ root.userData.body=torso;root.userData.arms=arms;root.userData.legs=legs;root.userData.phase=Math.random()*6;
+ return root;
 }
 function makePlayer(){if(player)scene.remove(player);const d=heroDefs[heroIndex];player=makeFighter(d.color,d.accent);player.position.set(0,0,2);scene.add(player);document.querySelector('#heroName').textContent=d.name}
 function spawnWave(){const count=Math.min(3+wave,8);for(let i=0;i<count;i++){const a=(i/count)*Math.PI*2;const e=makeFighter(0x752d3d,0xff614f,true);e.position.set(Math.cos(a)*THREE.MathUtils.randFloat(7,10),0,Math.sin(a)*THREE.MathUtils.randFloat(7,10)-1);e.userData.hp=55+wave*8;scene.add(e);enemies.push(e)}document.querySelector('#message').textContent='OLEADA '+wave+' · ¡ATACAN!';document.querySelector('#enemyCount').textContent=enemies.length+' ENEMIGOS'}
@@ -115,9 +189,9 @@ const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta()||.016,.05);if(gameStarted&&player){attackTimer=Math.max(0,attackTimer-dt);powerTimer=Math.max(0,powerTimer-dt);
  let x=moveX+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),z=moveZ+(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);const len=Math.hypot(x,z);if(len>1){x/=len;z/=len}
- if(len>.08){player.position.x+=x*5.2*dt;player.position.z+=z*5.2*dt;player.rotation.y=Math.atan2(x,z);player.userData.body.position.y=1.05+Math.sin(performance.now()*.012)*.045}else player.userData.body.position.y=1.05;
+ const moving=len>.08;const stride=moving?Math.sin(performance.now()*.012)*.42:0;if(moving){player.position.x+=x*5.2*dt;player.position.z+=z*5.2*dt;player.rotation.y=Math.atan2(x,z);player.userData.body.position.y=1.18+Math.abs(stride)*.08;player.userData.legs.forEach((l,i)=>{l.thigh.rotation.x=(i===0?stride:-stride);l.boot.rotation.x=(i===0?stride:-stride)*.55});player.userData.arms.forEach((a,i)=>{a.upper.rotation.x=(i===0?-stride:stride)*.7;a.fore.rotation.x=-.12})}else{player.userData.body.position.y=1.18;player.userData.legs.forEach(l=>{l.thigh.rotation.x=0;l.boot.rotation.x=0});player.userData.arms.forEach(a=>{a.upper.rotation.x=0;a.fore.rotation.x=0})}
  player.position.x=THREE.MathUtils.clamp(player.position.x,-12,12);player.position.z=THREE.MathUtils.clamp(player.position.z,-12,12);
- for(const e of enemies){const dir=player.position.clone().sub(e.position);dir.y=0;const dist=dir.length();if(dist>1.45){dir.normalize();e.position.addScaledVector(dir,dt*(1.15+wave*.08));e.rotation.y=Math.atan2(dir.x,dir.z)}else{e.userData.attack=(e.userData.attack||0)-dt;if(e.userData.attack<=0){e.userData.attack=1.1;health=Math.max(0,health-5);burst(player.position.clone().add(new THREE.Vector3(0,1,0)),0xff453c);if(health<=0){document.querySelector('#message').textContent='¡TE DERROTARON! TOCÁ JUGAR PARA REINICIAR';gameStarted=false;document.querySelector('#start').style.display='flex';document.querySelector('#play').textContent='VOLVER A JUGAR';health=100;score=0;wave=1;enemies.forEach(v=>scene.remove(v));enemies=[]}updateHud()}}}
+ for(const e of enemies){const dir=player.position.clone().sub(e.position);dir.y=0;const dist=dir.length();if(dist>1.45){dir.normalize();e.position.addScaledVector(dir,dt*(1.15+wave*.08));e.rotation.y=Math.atan2(dir.x,dir.z);e.userData.body.position.y=1.18+Math.abs(Math.sin(performance.now()*.009+e.userData.phase))*.06;e.userData.legs.forEach((l,i)=>l.thigh.rotation.x=Math.sin(performance.now()*.009+e.userData.phase)*(i===0?1:-1)*.3)}else{e.userData.attack=(e.userData.attack||0)-dt;if(e.userData.attack<=0){e.userData.attack=1.1;health=Math.max(0,health-5);burst(player.position.clone().add(new THREE.Vector3(0,1,0)),0xff453c);if(health<=0){document.querySelector('#message').textContent='¡TE DERROTARON! TOCÁ JUGAR PARA REINICIAR';gameStarted=false;document.querySelector('#start').style.display='flex';document.querySelector('#play').textContent='VOLVER A JUGAR';health=100;score=0;wave=1;enemies.forEach(v=>scene.remove(v));enemies=[]}updateHud()}}}
  if(enemies.length===0){wave++;spawnWave()}updateHud();
  const target=player.position.clone().add(new THREE.Vector3(0,6.8,9.5));camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(player.position.x,1,player.position.z)
  }
