@@ -1,5 +1,9 @@
-# Servidor web para una exportación HTML5 de Godot.
-# Antes de construir la imagen, exportá el proyecto desde Godot a la carpeta web/.
+# Publica la demo web 3D en Render usando el puerto PORT de la plataforma.
 FROM nginx:1.27-alpine
-COPY web/ /usr/share/nginx/html/
-EXPOSE 80
+
+ENV PORT=10000
+
+COPY index.html /usr/share/nginx/html/index.html
+COPY nginx.conf.template /etc/nginx/templates/default.conf.template
+
+EXPOSE 10000
