@@ -6,7 +6,7 @@ const HEROES = [
     {"name":"THOR", "color":Color(0.48,0.55,0.68), "power":"TRUENO"},
     {"name":"HULK", "color":Color(0.12,0.62,0.18), "power":"GOLPE TITÁN"}
 ]
-const BASE_HERO_MODEL_PATH := "res://assets/characters/hero_base.glb"
+const BASE_HERO_MODEL_PATH := "res://assets/characters/man_base_character(2).glb"
 
 var hero_index := 0
 var player
